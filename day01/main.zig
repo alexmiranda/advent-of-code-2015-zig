@@ -18,6 +18,10 @@ pub fn main(init: std.process.Init) !void {
     var reader = input_file.reader(io, &buf);
     const answer_p1 = destinationFloor(&reader.interface);
     try stdout.print("Part 1: {d}\n", .{answer_p1});
+
+    try reader.seekTo(0);
+    const answer_p2 = positionBasement(&reader.interface);
+    try stdout.print("Part 2: {d}\n", .{answer_p2});
     try stdout.flush();
 }
 
@@ -33,6 +37,22 @@ fn destinationFloor(reader: *Reader) i16 {
     return floor;
 }
 
+fn positionBasement(reader: *Reader) u16 {
+    var floor: i16 = 0;
+    var pos: u16 = 1;
+    return while (reader.takeByte() catch null) |c| {
+        switch (c) {
+            '(' => floor += 1,
+            ')' => {
+                floor -= 1;
+                if (floor == -1) break pos;
+            },
+            else => unreachable,
+        }
+        pos += 1;
+    } else unreachable;
+}
+
 test "part 1" {
     try std.testing.expectEqual(0, destinationFloor(@constCast(&Reader.fixed("(())"))));
     try std.testing.expectEqual(0, destinationFloor(@constCast(&Reader.fixed("()()"))));
@@ -46,5 +66,6 @@ test "part 1" {
 }
 
 test "part 2" {
-    return error.SkipZigTest;
+    try std.testing.expectEqual(1, positionBasement(@constCast(&Reader.fixed(")"))));
+    try std.testing.expectEqual(5, positionBasement(@constCast(&Reader.fixed("()())"))));
 }
