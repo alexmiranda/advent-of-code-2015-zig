@@ -1,4 +1,5 @@
 const std = @import("std");
+const Reader = std.Io.Reader;
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
@@ -13,12 +14,35 @@ pub fn main(init: std.process.Init) !void {
     };
     defer input_file.close(io);
 
-    try stdout.print("All your {s} are belong to us.\n", .{"codebase"});
+    var buf: [4096]u8 = undefined;
+    var reader = input_file.reader(io, &buf);
+    const answer_p1 = destinationFloor(&reader.interface);
+    try stdout.print("Part 1: {d}\n", .{answer_p1});
     try stdout.flush();
 }
 
+fn destinationFloor(reader: *Reader) i16 {
+    var floor: i16 = 0;
+    while (reader.takeByte() catch null) |c| {
+        switch (c) {
+            '(' => floor += 1,
+            ')' => floor -= 1,
+            else => break,
+        }
+    }
+    return floor;
+}
+
 test "part 1" {
-    return error.SkipZigTest;
+    try std.testing.expectEqual(0, destinationFloor(@constCast(&Reader.fixed("(())"))));
+    try std.testing.expectEqual(0, destinationFloor(@constCast(&Reader.fixed("()()"))));
+    try std.testing.expectEqual(3, destinationFloor(@constCast(&Reader.fixed("((("))));
+    try std.testing.expectEqual(3, destinationFloor(@constCast(&Reader.fixed("(()(()("))));
+    try std.testing.expectEqual(3, destinationFloor(@constCast(&Reader.fixed("))((((("))));
+    try std.testing.expectEqual(-1, destinationFloor(@constCast(&Reader.fixed("())"))));
+    try std.testing.expectEqual(-1, destinationFloor(@constCast(&Reader.fixed("))("))));
+    try std.testing.expectEqual(-3, destinationFloor(@constCast(&Reader.fixed(")))"))));
+    try std.testing.expectEqual(-3, destinationFloor(@constCast(&Reader.fixed(")())())"))));
 }
 
 test "part 2" {
